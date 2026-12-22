@@ -67,21 +67,21 @@
 <script>
 const TEXT = {
   en: {
-    title: 'Ask about the author', restart: 'New chat', send: 'Send', placeholder: 'Your question', thinking: 'Thinking…',
+    title: 'Ask about the author', restart: 'New chat', send: 'Send', placeholder: 'Your question', thinking: 'Thinking…', searching: 'Looking through the site…',
     hello: 'Hi! I know the author’s experience, projects and articles on browser automation, fingerprints and proxies. I don’t know rates or private details, and I don’t write code. What would you like to know?',
     notice: 'The author can read these chats. Please don’t share personal data.',
     sources: 'More:', about: 'About the author', articles: 'All articles', good: 'Good answer', bad: 'Bad answer', retry: 'Try again',
     limited: 'That’s a lot of questions at once. Give it a minute and try again.', failed: 'Something went wrong. Your question is still here.',
   },
   uk: {
-    title: 'Запитай про автора', restart: 'Новий діалог', send: 'Надіслати', placeholder: 'Ваше запитання', thinking: 'Думаю…',
+    title: 'Запитай про автора', restart: 'Новий діалог', send: 'Надіслати', placeholder: 'Ваше запитання', thinking: 'Думаю…', searching: 'Шукаю на сайті…',
     hello: 'Вітаю! Я знаю про досвід автора, проєкти та статті про автоматизацію браузерів, відбитки й проксі. Не знаю розцінок і приватних деталей та не пишу код. Що вам розповісти?',
     notice: 'Автор може читати ці розмови. Не надсилайте особистих даних.',
     sources: 'Докладніше:', about: 'Про автора', articles: 'Усі статті', good: 'Добра відповідь', bad: 'Погана відповідь', retry: 'Спробувати ще',
     limited: 'Забагато запитань одразу. Зачекайте хвилину та спробуйте ще.', failed: 'Щось пішло не так. Ваше запитання збережено.',
   },
   ru: {
-    title: 'Спроси об авторе', restart: 'Новый диалог', send: 'Отправить', placeholder: 'Ваш вопрос', thinking: 'Думаю…',
+    title: 'Спроси об авторе', restart: 'Новый диалог', send: 'Отправить', placeholder: 'Ваш вопрос', thinking: 'Думаю…', searching: 'Ищу на сайте…',
     hello: 'Привет! Я знаю об опыте автора, проектах и статьях про автоматизацию браузеров, отпечатки и прокси. Не знаю расценок и личных деталей и не пишу код. О чём рассказать?',
     notice: 'Автор может читать эти разговоры. Не отправляйте личные данные.',
     sources: 'Подробнее:', about: 'Об авторе', articles: 'Все статьи', good: 'Хороший ответ', bad: 'Плохой ответ', retry: 'Попробовать снова',
@@ -94,6 +94,10 @@ const $ = (id) => document.getElementById(id);
 const log = $('log'), form = $('chat-form'), input = $('message'), send = $('send'), restart = $('restart');
 // Matches the server: older turns are ignored there anyway.
 const HISTORY_TURNS = 6;
+// Ready-made answers come back at once, which feels abrupt and invites rapid clicking into the rate limit.
+// So a reply takes at least this long, counting the time the server really needed.
+const MIN_REPLY_MS = 1600, MS_PER_CHAR = 4, MAX_REPLY_MS = 3000, SEARCHING_AFTER_MS = 900;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 let session, history, waiting, starters = [], chat = 0;
 
 // A page that embeds the chat can match it to its own theme: ?theme=dark, later postMessage({ theme }).
@@ -195,6 +199,8 @@ async function ask(message) {
   const question = addMessage('user', message);
   const pending = addMessage('bot pending', t.thinking);
   log.scrollTop = log.scrollHeight;
+  const started = performance.now();
+  const searching = setTimeout(() => { pending.firstChild.textContent = t.searching; }, SEARCHING_AFTER_MS);
   let data = null, problem = t.failed;
   try {
     const res = await post('/chat', { message, session, history: history.slice(-HISTORY_TURNS) });
@@ -203,6 +209,11 @@ async function ask(message) {
   } catch {
     // Keep the generic text.
   }
+  if (data) {
+    const wanted = Math.min(MIN_REPLY_MS + data.answer.length * MS_PER_CHAR, MAX_REPLY_MS);
+    await sleep(wanted - (performance.now() - started));
+  }
+  clearTimeout(searching);
   // The visitor started a new chat while this one was loading.
   if (current !== chat) return;
   pending.remove();

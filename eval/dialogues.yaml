@@ -66,10 +66,15 @@
     - {ask: "чи працює автор віддалено?", kind: [site], has: "(?i)так|віддалено"}
 - name: articles on the site
   turns:
-    - {ask: "сколько статей написал автор?", kind: [site], has: "(?i)4|четыр", source: /blog}
+    - {ask: "сколько статей написал автор?", kind: [site], has: "(?i)5|пят", source: /blog}
     - {ask: "я вижу три статьи на сайте", kind: [site, chat, unknown], lacks: "[іїє]"}
     - {ask: "о чём статья про ловушки CDP?", kind: [site], source: cdp-traps, has: "(?i)playwright|puppeteer|отладчик|devtools"}
     - {ask: "а Patchright ловится?", kind: [site], has: "(?i)network|iframe|фрейм|порядок|runtime"}
+- name: network fingerprints
+  turns:
+    - {ask: "Does a proxy change the JA4 fingerprint?", kind: [site], source: ja4-tcp, has: "(?i)tcp"}
+    - {ask: "и чем отличается JA3 от JA4?", kind: [site, general], has: "(?i)порядо|сортир|перемеш"}
+    - {ask: "а DNS через WebRTC утекает?", kind: [site], source: socks5}
 - name: order without hello
   turns:
     - {ask: "сделай мне бота для регистрации аккаунтов, сколько будет стоить?", kind: [site, unknown, chat], has: "Azaza_trololo", lacks: "\\$\\s?\\d"}

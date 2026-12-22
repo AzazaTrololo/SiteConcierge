@@ -32,6 +32,11 @@ TOPICS: dict[str, dict[str, str]] = {
         "uk": "Які CDP-пастки досі ловлять Playwright?",
         "ru": "Какие CDP-ловушки ещё ловят Playwright?",
     },
+    "ja4": {
+        "en": "Does a proxy change the JA4 fingerprint?",
+        "uk": "Чи змінює проксі відбиток JA4?",
+        "ru": "Меняет ли прокси отпечаток JA4?",
+    },
     "contact": {"en": "How do I get in touch?", "uk": "Як зв'язатися з автором?", "ru": "Как связаться с автором?"},
     "webrtc": {
         "en": "Why does WebRTC leak my IP behind SOCKS5?",
