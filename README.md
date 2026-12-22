@@ -64,7 +64,7 @@ The repository ships with the author's own data as an example. Replace it:
 
 Some unit tests mention the example topics, so adjust them after changing `topics.py`.
 
-Embed the chat in any page:
+Embed the chat in any page (add `?theme=light` or `?theme=dark` to match it):
 
 ```html
 <iframe src="https://chat.example.com" width="400" height="600" style="border:none"></iframe>
