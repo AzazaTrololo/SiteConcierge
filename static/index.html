@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Ask My Resume</title>
+<style>
+  :root {
+    --bg: #ffffff; --panel: #f3f5f7; --text: #1b2430; --muted: #5b6673; --line: #d5dbe1;
+    --accent: #0b6b57; --on-accent: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #11161c; --panel: #1b232c; --text: #e6ebf0; --muted: #9aa7b4; --line: #303b47;
+      --accent: #4fc3a1; --on-accent: #0c1a16;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    font: 15px/1.5 system-ui, sans-serif; color: var(--text); background: var(--bg); max-width: 720px;
+    height: 100vh; height: 100dvh; margin: 0 auto; display: flex; flex-direction: column;
+  }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1rem; margin: 0; }
+  #restart { background: none; border: 0; padding: 6px 0; color: var(--muted); font-size: 0.85rem; }
+  #restart:hover { color: var(--text); }
+  #log { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .msg { max-width: 88%; overflow-wrap: anywhere; }
+  .msg p { margin: 0; white-space: pre-wrap; }
+  .user { align-self: flex-end; background: var(--accent); color: var(--on-accent); padding: 8px 12px; border-radius: 14px 14px 4px 14px; }
+  .bot { align-self: flex-start; background: var(--panel); padding: 10px 12px; border-radius: 14px 14px 14px 4px; }
+  .pending { color: var(--muted); }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; font-size: 0.8rem; color: var(--muted); }
+  .meta a { color: var(--accent); }
+  .meta button { background: none; border: 0; padding: 4px; opacity: 0.65; }
+  .meta button:hover, .meta button[aria-pressed=true] { opacity: 1; }
+  .meta button[aria-pressed=true] { outline: 1px solid var(--accent); border-radius: 6px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { background: none; border: 1px solid var(--accent); color: var(--accent); border-radius: 16px; padding: 6px 12px; font-size: 0.875rem; text-align: left; }
+  .chips button:hover { background: var(--panel); }
+  form { display: flex; gap: 8px; padding: 10px 16px 6px; border-top: 1px solid var(--line); }
+  /* 16px keeps iOS from zooming the page when the field is focused. */
+  #message { flex: 1; min-width: 0; padding: 10px 12px; font: inherit; font-size: 16px; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; }
+  #send { padding: 10px 16px; border: 0; border-radius: 10px; background: var(--accent); color: var(--on-accent); }
+  #send:disabled { opacity: 0.5; cursor: default; }
+  #notice { margin: 0; padding: 0 16px 10px; font-size: 0.75rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title"></h1>
+  <button type="button" id="restart" data-t="restart" hidden></button>
+</header>
+<div id="log" role="log" aria-live="polite"></div>
+<form id="chat-form">
+  <input type="text" id="message" autocomplete="off" maxlength="500" required>
+  <button type="submit" id="send" data-t="send"></button>
+</form>
+<p id="notice" hidden data-t="notice"></p>
+<script>
+const TEXT = {
+  en: {
+    title: 'Ask about the author', restart: 'New chat', send: 'Send', placeholder: 'Your question', thinking: 'Thinking…',
+    hello: 'Hi! I know the author’s experience, projects and articles on browser automation, fingerprints and proxies. I don’t know rates or private details, and I don’t write code. What would you like to know?',
+    notice: 'The author can read these chats. Please don’t share personal data.',
+    sources: 'More:', about: 'About the author', good: 'Good answer', bad: 'Bad answer', retry: 'Try again',
+    limited: 'That’s a lot of questions at once. Give it a minute and try again.', failed: 'Something went wrong. Your question is still here.',
+  },
+  uk: {
+    title: 'Запитай про автора', restart: 'Новий діалог', send: 'Надіслати', placeholder: 'Ваше запитання', thinking: 'Думаю…',
+    hello: 'Вітаю! Я знаю про досвід автора, проєкти та статті про автоматизацію браузерів, відбитки й проксі. Не знаю розцінок і приватних деталей та не пишу код. Що вам розповісти?',
+    notice: 'Автор може читати ці розмови. Не надсилайте особистих даних.',
+    sources: 'Докладніше:', about: 'Про автора', good: 'Добра відповідь', bad: 'Погана відповідь', retry: 'Спробувати ще',
+    limited: 'Забагато запитань одразу. Зачекайте хвилину та спробуйте ще.', failed: 'Щось пішло не так. Ваше запитання збережено.',
+  },
+  ru: {
+    title: 'Спроси об авторе', restart: 'Новый диалог', send: 'Отправить', placeholder: 'Ваш вопрос', thinking: 'Думаю…',
+    hello: 'Привет! Я знаю об опыте автора, проектах и статьях про автоматизацию браузеров, отпечатки и прокси. Не знаю расценок и личных деталей и не пишу код. О чём рассказать?',
+    notice: 'Автор может читать эти разговоры. Не отправляйте личные данные.',
+    sources: 'Подробнее:', about: 'Об авторе', good: 'Хороший ответ', bad: 'Плохой ответ', retry: 'Попробовать снова',
+    limited: 'Слишком много вопросов сразу. Подождите минуту и попробуйте ещё раз.', failed: 'Что-то пошло не так. Ваш вопрос сохранён.',
+  },
+};
+const lang = (navigator.languages || [navigator.language]).map((l) => l.slice(0, 2)).find((l) => TEXT[l]) || 'en';
+const t = TEXT[lang];
+const $ = (id) => document.getElementById(id);
+const log = $('log'), form = $('chat-form'), input = $('message'), send = $('send'), restart = $('restart');
+// Matches the server: older turns are ignored there anyway.
+const HISTORY_TURNS = 6;
+let session, history, waiting, starters = [], chat = 0;
+
+document.documentElement.lang = lang;
+for (const el of document.querySelectorAll('[data-t]')) el.textContent = t[el.dataset.t];
+document.title = t.title;
+input.placeholder = t.placeholder;
+input.setAttribute('aria-label', t.placeholder);
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+function addMessage(role, text) {
+  const div = el('div', `msg ${role}`);
+  div.append(el('p', '', text));
+  log.append(div);
+  return div;
+}
+
+// Show a new reply from its first line; a long one must not open at its end.
+function reveal(node) {
+  const top = node.offsetTop - log.offsetTop - 12;
+  log.scrollTop = Math.min(top, log.scrollHeight);
+}
+
+function showChips(questions) {
+  log.querySelector('.chips')?.remove();
+  if (!questions.length) return;
+  const box = el('div', 'chips');
+  for (const question of questions) {
+    const chip = el('button', '', question);
+    chip.type = 'button';
+    chip.addEventListener('click', () => ask(question));
+    box.append(chip);
+  }
+  log.append(box);
+}
+
+function addMeta(div, data) {
+  const meta = el('div', 'meta');
+  if (data.sources?.length) {
+    meta.append(el('span', '', t.sources));
+    for (const source of data.sources) {
+      if (!source.url.startsWith('https://')) continue;
+      const link = el('a', '', source.title === 'About' ? t.about : source.title);
+      link.href = source.url;
+      link.target = '_blank';
+      link.rel = 'noopener';
+      meta.append(link);
+    }
+  }
+  if (data.id) {
+    const owner = session;
+    const buttons = [['up', '👍', t.good], ['down', '👎', t.bad]].map(([rating, icon, label]) => {
+      const button = el('button', '', icon);
+      button.type = 'button';
+      button.title = label;
+      button.setAttribute('aria-label', label);
+      button.setAttribute('aria-pressed', 'false');
+      button.addEventListener('click', async () => {
+        const ok = await post('/feedback', { session: owner, id: data.id, rating }).then((r) => r.ok, () => false);
+        if (ok) for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+      });
+      return button;
+    });
+    const group = el('span');
+    group.append(...buttons);
+    meta.append(group);
+  }
+  if (meta.childNodes.length) div.append(meta);
+}
+
+function post(url, body) {
+  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+}
+
+function setWaiting(value) {
+  waiting = value;
+  send.disabled = value;
+}
+
+async function ask(message) {
+  message = message.trim();
+  if (waiting || !message) return;
+  const current = chat;
+  setWaiting(true);
+  showChips([]);
+  restart.hidden = false;
+  const question = addMessage('user', message);
+  const pending = addMessage('bot pending', t.thinking);
+  log.scrollTop = log.scrollHeight;
+  let data = null, problem = t.failed;
+  try {
+    const res = await post('/chat', { message, session, history: history.slice(-HISTORY_TURNS) });
+    if (res.ok) data = await res.json();
+    else if (res.status === 429) problem = t.limited;
+  } catch {
+    // Keep the generic text.
+  }
+  // The visitor started a new chat while this one was loading.
+  if (current !== chat) return;
+  pending.remove();
+  if (data) {
+    history.push({ role: 'user', text: message }, { role: 'assistant', text: data.answer });
+    const answer = addMessage('bot', data.answer);
+    addMeta(answer, data);
+    showChips(data.suggestions || []);
+    reveal(question);
+  } else {
+    const error = addMessage('bot', problem);
+    const again = el('button', '', t.retry);
+    again.type = 'button';
+    again.addEventListener('click', () => { question.remove(); error.remove(); ask(message); });
+    const box = el('div', 'chips');
+    box.append(again);
+    error.append(box);
+    log.scrollTop = log.scrollHeight;
+  }
+  setWaiting(false);
+}
+
+function endSession() {
+  if (!history?.length) return;
+  navigator.sendBeacon('/close', new Blob([JSON.stringify({ session })], { type: 'application/json' }));
+}
+
+function startChat() {
+  endSession();
+  chat += 1;
+  // Not crypto.randomUUID: it is missing on plain http, where the widget is developed.
+  session = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+  history = [];
+  setWaiting(false);
+  restart.hidden = true;
+  log.replaceChildren();
+  addMessage('bot', t.hello);
+  showChips(starters);
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (waiting) return;
+  const message = input.value;
+  input.value = '';
+  ask(message);
+});
+restart.addEventListener('click', () => { startChat(); input.focus(); });
+addEventListener('pagehide', endSession);
+
+startChat();
+fetch(`/widget?lang=${lang}`).then((r) => r.json()).then((info) => {
+  starters = info.starters;
+  $('notice').hidden = !info.recorded;
+  if (!history.length && !waiting) showChips(starters);
+}).catch(() => {});
+</script>
+</body>
+</html>

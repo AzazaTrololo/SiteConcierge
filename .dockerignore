@@ -1,0 +1,9 @@
+.env
+chroma_db/
+.git/
+__pycache__/
+.pytest_cache/
+*.pyc
+chats.db*
+.venv/
+.github/

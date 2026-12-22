@@ -1,0 +1,31 @@
+[Unit]
+Description=Ask My Resume RAG chatbot
+After=network-online.target
+Wants=network-online.target
+# Give up instead of crash-looping next to the live site.
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+User=ragbot
+# `current` is a symlink that scripts/deploy.sh points at the live release.
+WorkingDirectory=/opt/ragbot/current/app
+EnvironmentFile=/etc/ragbot/env
+Environment=PYTHONPATH=/opt/ragbot/current/app/src
+Environment=CHROMA_PERSIST_DIR=/opt/ragbot/current/chroma_db
+Environment=CHAT_DB=/var/lib/ragbot/chats.db
+StateDirectory=ragbot
+StateDirectoryMode=0750
+ExecStart=/opt/ragbot/current/venv/bin/uvicorn ragbot.app:create_default_app --factory --host 127.0.0.1 --port 8001 --no-access-log
+Restart=on-failure
+RestartSec=5
+MemoryMax=300M
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/ragbot
+
+[Install]
+WantedBy=multi-user.target
