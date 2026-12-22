@@ -74,7 +74,8 @@ REMINDER = """
 END OF FACTS
 
 Write the answer in {language}, translating what you take from FACTS. Only names of products and \
-technologies stay as they are."""
+technologies stay as they are. Write every number with digits, exactly as it stands in FACTS; a number \
+in words is an error."""
 
 
 class GenerationError(Exception):

@@ -1,5 +1,6 @@
 """One visitor message in, one checked reply out."""
 import logging
+import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
@@ -14,6 +15,13 @@ logger = logging.getLogger(__name__)
 
 MAX_HISTORY_TURNS = 6
 MAX_HISTORY_CHARS = 1000
+# Models garble numbers they spell out: "Chrome 159" once became "the forty-ninth version".
+_NUMBER_WORDS = re.compile(
+    r"\b(?:двадцат|тридцат|сорок|п[ія]т[ьи]?десят|шест[ьи]десят|сем[ьи]десят|вос[ье]м[ьи]десят|девяност|сотн|сто\b"
+    r"|двадцят|тридцят|п['’]ятдесят|шістдесят|сімдесят|вісімдесят|дев['’]яност"
+    r"|twent[yi]|thirt[yi]|fort[yi]|fift[yi]|sixt[yi]|sevent[yi]|eight[yi]|ninet[yi]|hundred)",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -34,13 +42,19 @@ def trim_history(history: list[Turn]) -> list[Turn]:
     return turns
 
 
-def find_problem(reply: Reply, knowledge: Knowledge, language: str) -> str | None:
+def find_problem(reply: Reply, knowledge: Knowledge, language: str, asked: str = "") -> str | None:
     if not is_in_language(reply.answer, language):
         return "wrong language"
     if reply.kind == "site" and not reply.evidence:
         return "no evidence"
     if any(knowledge.find_quote(quote) is None for quote in reply.evidence):
         return "evidence is not in the facts"
+    if reply.kind == "site":
+        if _NUMBER_WORDS.search(reply.answer):
+            return "a number is spelled out, write it in digits"
+        known = set(re.findall(r"\d+", f"{knowledge.full_text()} {asked}"))
+        if any(number not in known for number in re.findall(r"\d{2,}", reply.answer)):
+            return "a number is not in the facts"
     return None
 
 
@@ -104,9 +118,10 @@ class Assistant:
             facts = self._select_facts("\n".join(t.text for t in turns[-3:] if t.role == "user"))
         prompt = build_prompt(facts, language)
         reply = generate_reply(self._client, prompt, turns)
-        problem = find_problem(reply, self._knowledge, language)
+        asked = " ".join(t.text for t in turns if t.role == "user")
+        problem = find_problem(reply, self._knowledge, language, asked)
         if problem is None:
             return reply
         logger.info("Reply rejected (%s), asking again", problem)
         reply = generate_reply(self._client, f"{prompt}\n\nYour previous draft was rejected: {problem}.", turns)
-        return reply if find_problem(reply, self._knowledge, language) is None else None
+        return reply if find_problem(reply, self._knowledge, language, asked) is None else None

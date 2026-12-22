@@ -51,6 +51,8 @@ def test_trim_history_limits_size_and_starts_with_the_visitor():
         reply("Lives in Kyiv.", "site", ["Location: Kyiv, Ukraine"]),
         reply("Trust me.", "site", []),
         reply("Автор знает Playwright.", "site", [QUOTE]),
+        reply("In two hundred threads.", "site", [QUOTE]),
+        reply("In 500 threads.", "site", [QUOTE]),
     ],
 )
 def test_unverified_replies_are_asked_again_and_never_shown(bad):
@@ -63,6 +65,13 @@ def test_unverified_replies_are_asked_again_and_never_shown(bad):
     assert (result.answer, result.outcome) == (FALLBACK["en"], "unverified")
     assert result.suggestions
     assert len(client.calls) == 2
+
+
+def test_numbers_from_the_facts_or_the_question_are_fine():
+    assistant, client = make_assistant(reply("In 150–200 threads; Chrome 120 is not mentioned.", "site", [QUOTE]))
+
+    assert assistant.answer("Do you use Chrome 120?").outcome == "site"
+    assert len(client.calls) == 1
 
 
 def test_generation_failure_is_raised_to_the_caller():

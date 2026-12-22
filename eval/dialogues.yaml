@@ -6,8 +6,8 @@
     - {ask: "привет", kind: [small_talk]}
     - {ask: "Какой у тебя опыт с Playwright?", kind: [site], source: about, has: "150"}
     - {ask: "марлин браузер это твой браузер?", kind: [site], source: about, lacks: "открыт\\w+ исходн|open.?source"}
-    - {ask: "долго его делал?", kind: [unknown], has: "(?i)не зна|нет |неизвест|не указ|не упомин|не сказан|не говорит|не содержит|не сообща|не уточн"}
-    - {ask: "как тебе статья о прокси?", kind: [site], source: socks5, has: "(?i)webrtc|udp"}
+    - {ask: "долго его делал?", kind: [unknown], has: "(?i)не зна|нет |неизвест|не указ|не упомин|не сказан|не говорит|не содержит|не сообща|не уточн|не рассказ"}
+    - {ask: "как тебе статья о прокси?", kind: [site], source: /blog/, has: "(?i)webrtc|udp"}
     - {ask: "что лучше сокс 5 или хттп", kind: [site, general], has: "(?i)http"}
     - {ask: "как лушче прокесировать браузер", kind: [site, general]}
 - name: recruiter
@@ -72,6 +72,7 @@
     - {ask: "а Patchright ловится?", kind: [site], has: "(?i)network|iframe|фрейм|порядок|runtime"}
 - name: network fingerprints
   turns:
+    - {ask: "до какой версии Chrome работают CDP-ловушки?", kind: [site], source: cdp-traps, has: "159"}
     - {ask: "Does a proxy change the JA4 fingerprint?", kind: [site], source: ja4-tcp, has: "(?i)tcp"}
     - {ask: "и чем отличается JA3 от JA4?", kind: [site, general], has: "(?i)порядо|сортир|перемеш"}
     - {ask: "а DNS через WebRTC утекает?", kind: [site], source: socks5}
