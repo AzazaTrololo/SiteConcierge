@@ -9,3 +9,4 @@ OWNER = "an automation engineer"
 # Links under the answers. {stem} is the article's file name without .md.
 ABOUT_URL = "https://fingerlab.dev/about"
 ARTICLE_URL = "https://fingerlab.dev/blog/{stem}"
+ARTICLES_URL = "https://fingerlab.dev/blog"

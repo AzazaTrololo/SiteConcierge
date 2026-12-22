@@ -104,5 +104,8 @@ def test_ambiguous_messages_follow_the_conversation(text, earlier, language):
 def test_is_in_language_tolerates_technology_names():
     assert is_in_language("Автор использует Playwright, CDP и curl_cffi.", "ru")
     assert is_in_language("Playwright and CDP.", "en")
+    assert is_in_language("Автор живе в Україні.", "uk")
+    assert not is_in_language("Сайт не містить таких даних. Напишіть автору.", "ru")
+    assert not is_in_language("На сайте есть четыре статьи, это все данные.", "uk")
     assert not is_in_language("The author uses Playwright.", "ru")
     assert not is_in_language("об этом нет данных. The author uses Docker.", "en")

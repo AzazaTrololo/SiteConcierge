@@ -127,7 +127,7 @@ question → limits → injection filter → greeting? → cached button? → mo
 
 | Decision | Why |
 |---|---|
-| The whole knowledge base goes into the prompt; vector search (Chroma) starts above 100,000 characters | The first version always used search. With three short articles it missed relevant text and refused too often |
+| The whole knowledge base goes into the prompt; vector search (Chroma) starts above 100,000 characters | The first version always used search. With a few short articles it missed relevant text and refused too often |
 | Quotes come first, and code compares them with the files | A prompt alone did not stop inventions: a prototype said the author lives in Kyiv, which is written nowhere |
 | Code picks the reply language | Left to itself, the model drifted into English |
 | A second model takes over on errors | Free limits are counted per model, and the first one does return "overloaded" in practice |
@@ -158,7 +158,7 @@ Main files in `src/ragbot/`: `app.py` (HTTP), `pipeline.py` (the steps above),
   only. Redis or SQLite would fix that.
 - **The injection filter is a list of patterns.** It stops the obvious attempts. The rest
   depends on the prompt and on the bot having no secrets to give away.
-- **Only three languages**, and the language check only tells Latin from Cyrillic.
+- **Only three languages**, and the language check is a rough count of letters.
 - **The answer appears all at once.** It is checked before it is shown, so it cannot be
   streamed as is.
 - **The owner's settings are spread over several files.** One config file would be easier.

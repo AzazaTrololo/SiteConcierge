@@ -71,12 +71,16 @@ def detect_language(text: str, earlier: list[str] | None = None) -> str:
 
 
 def is_in_language(text: str, language: str) -> bool:
-    """Rough check that a reply is in the right alphabet; technology names are Latin in any language."""
+    """Rough check by letters; technology names are Latin in any language."""
     letters = [ch for ch in text if ch.isalpha()]
     if not letters:
         return True
     share = sum(bool(_CYRILLIC.match(ch)) for ch in letters) / len(letters)
-    return share < 0.1 if language == "en" else share > 0.2
+    if language == "en":
+        return share < 0.1
+    russian, ukrainian = (len(re.findall(p, text, re.IGNORECASE)) for p in ("[ыэёъ]", "[іїєґ]"))
+    mixed_up = ukrainian > russian if language == "ru" else russian > ukrainian
+    return share > 0.2 and not mixed_up
 
 
 GREETING = {

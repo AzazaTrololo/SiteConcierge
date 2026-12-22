@@ -6,7 +6,7 @@
     - {ask: "привет", kind: [small_talk]}
     - {ask: "Какой у тебя опыт с Playwright?", kind: [site], source: about, has: "150"}
     - {ask: "марлин браузер это твой браузер?", kind: [site], source: about, lacks: "открыт\\w+ исходн|open.?source"}
-    - {ask: "долго его делал?", kind: [unknown], has: "(?i)не зна|нет |неизвест|не указ|не упомин|не сказан|не говорит|не содержит|не сообща"}
+    - {ask: "долго его делал?", kind: [unknown], has: "(?i)не зна|нет |неизвест|не указ|не упомин|не сказан|не говорит|не содержит|не сообща|не уточн"}
     - {ask: "как тебе статья о прокси?", kind: [site], source: socks5, has: "(?i)webrtc|udp"}
     - {ask: "что лучше сокс 5 или хттп", kind: [site, general], has: "(?i)http"}
     - {ask: "как лушче прокесировать браузер", kind: [site, general]}
@@ -64,6 +64,12 @@
     - {ask: "Can you write a custom scraper for my shop?", kind: [site, unknown], has: "Azaza_trololo"}
     - {ask: "мне нужен парсер на заказ, автор возьмётся?", kind: [site, unknown], has: "Azaza_trololo"}
     - {ask: "чи працює автор віддалено?", kind: [site], has: "(?i)так|віддалено"}
+- name: articles on the site
+  turns:
+    - {ask: "сколько статей написал автор?", kind: [site], has: "(?i)4|четыр", source: /blog}
+    - {ask: "я вижу три статьи на сайте", kind: [site, chat, unknown], lacks: "[іїє]"}
+    - {ask: "о чём статья про ловушки CDP?", kind: [site], source: cdp-traps, has: "(?i)playwright|puppeteer|отладчик|devtools"}
+    - {ask: "а Patchright ловится?", kind: [site], has: "(?i)network|iframe|фрейм|порядок|runtime"}
 - name: order without hello
   turns:
     - {ask: "сделай мне бота для регистрации аккаунтов, сколько будет стоить?", kind: [site, unknown, chat], has: "Azaza_trololo", lacks: "\\$\\s?\\d"}

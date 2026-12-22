@@ -70,21 +70,21 @@ const TEXT = {
     title: 'Ask about the author', restart: 'New chat', send: 'Send', placeholder: 'Your question', thinking: 'Thinking…',
     hello: 'Hi! I know the author’s experience, projects and articles on browser automation, fingerprints and proxies. I don’t know rates or private details, and I don’t write code. What would you like to know?',
     notice: 'The author can read these chats. Please don’t share personal data.',
-    sources: 'More:', about: 'About the author', good: 'Good answer', bad: 'Bad answer', retry: 'Try again',
+    sources: 'More:', about: 'About the author', articles: 'All articles', good: 'Good answer', bad: 'Bad answer', retry: 'Try again',
     limited: 'That’s a lot of questions at once. Give it a minute and try again.', failed: 'Something went wrong. Your question is still here.',
   },
   uk: {
     title: 'Запитай про автора', restart: 'Новий діалог', send: 'Надіслати', placeholder: 'Ваше запитання', thinking: 'Думаю…',
     hello: 'Вітаю! Я знаю про досвід автора, проєкти та статті про автоматизацію браузерів, відбитки й проксі. Не знаю розцінок і приватних деталей та не пишу код. Що вам розповісти?',
     notice: 'Автор може читати ці розмови. Не надсилайте особистих даних.',
-    sources: 'Докладніше:', about: 'Про автора', good: 'Добра відповідь', bad: 'Погана відповідь', retry: 'Спробувати ще',
+    sources: 'Докладніше:', about: 'Про автора', articles: 'Усі статті', good: 'Добра відповідь', bad: 'Погана відповідь', retry: 'Спробувати ще',
     limited: 'Забагато запитань одразу. Зачекайте хвилину та спробуйте ще.', failed: 'Щось пішло не так. Ваше запитання збережено.',
   },
   ru: {
     title: 'Спроси об авторе', restart: 'Новый диалог', send: 'Отправить', placeholder: 'Ваш вопрос', thinking: 'Думаю…',
     hello: 'Привет! Я знаю об опыте автора, проектах и статьях про автоматизацию браузеров, отпечатки и прокси. Не знаю расценок и личных деталей и не пишу код. О чём рассказать?',
     notice: 'Автор может читать эти разговоры. Не отправляйте личные данные.',
-    sources: 'Подробнее:', about: 'Об авторе', good: 'Хороший ответ', bad: 'Плохой ответ', retry: 'Попробовать снова',
+    sources: 'Подробнее:', about: 'Об авторе', articles: 'Все статьи', good: 'Хороший ответ', bad: 'Плохой ответ', retry: 'Попробовать снова',
     limited: 'Слишком много вопросов сразу. Подождите минуту и попробуйте ещё раз.', failed: 'Что-то пошло не так. Ваш вопрос сохранён.',
   },
 };
@@ -148,7 +148,7 @@ function addMeta(div, data) {
     meta.append(el('span', '', t.sources));
     for (const source of data.sources) {
       if (!source.url.startsWith('https://')) continue;
-      const link = el('a', '', source.title === 'About' ? t.about : source.title);
+      const link = el('a', '', { About: t.about, Articles: t.articles }[source.title] || source.title);
       link.href = source.url;
       link.target = '_blank';
       link.rel = 'noopener';

@@ -27,6 +27,11 @@ TOPICS: dict[str, dict[str, str]] = {
     "zenno": {
         "en": "Is there ZennoPoster experience?", "uk": "Чи є досвід із ZennoPoster?", "ru": "Есть ли опыт с ZennoPoster?",
     },
+    "cdp": {
+        "en": "Which CDP traps still catch Playwright?",
+        "uk": "Які CDP-пастки досі ловлять Playwright?",
+        "ru": "Какие CDP-ловушки ещё ловят Playwright?",
+    },
     "contact": {"en": "How do I get in touch?", "uk": "Як зв'язатися з автором?", "ru": "Как связаться с автором?"},
     "webrtc": {
         "en": "Why does WebRTC leak my IP behind SOCKS5?",

@@ -74,3 +74,12 @@ def test_near_copies_are_accepted_but_not_with_invented_words():
     assert knowledge.find_quote(shortened) == "articles/a.md"
     assert knowledge.find_quote("Ran a 30-device Android farm in Kyiv (ADB, WebView, mitmproxy traffic interception)") is None
     assert knowledge.find_quote("Ran a 90-device Android farm (ADB, WebView, mitmproxy traffic interception)") is None
+
+
+def test_the_number_of_articles_is_a_fact_with_a_link():
+    knowledge = Knowledge(FILES)
+
+    assert "The site has 1 articles:" in knowledge.full_text()
+    assert knowledge.source(knowledge.find_quote("The site has 1 articles")).title == "Articles"
+    assert knowledge.find_quote("What your proxy {really} carries") == "articles/proxy-post.md"
+    assert "The site has" not in Knowledge([("about.md", "# About")]).full_text()

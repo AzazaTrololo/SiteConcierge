@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .ingest import load_markdown_files
-from .site import ABOUT_URL, ARTICLE_URL
+from .site import ABOUT_URL, ARTICLE_URL, ARTICLES_URL
 
 # About 30k tokens. Below this the model simply gets every file; above it, retrieval picks chunks.
 MAX_FULL_CONTEXT_CHARS = 100_000
@@ -12,6 +12,8 @@ MAX_FULL_CONTEXT_CHARS = 100_000
 MIN_QUOTE_CHARS = 8
 MIN_NEAR_COPY_WORDS = 8
 NEAR_COPY_SHARE = 0.6
+# Not a file: the generated list of articles.
+ARTICLE_LIST = "articles"
 
 
 @dataclass(frozen=True)
@@ -35,6 +37,8 @@ class Knowledge:
 
     def __post_init__(self) -> None:
         self._normalized = {name: _normalize(text) for name, text in self.files}
+        # Last, so that a quoted title links to its own article.
+        self._normalized[ARTICLE_LIST] = _normalize(self._article_list())
 
     @classmethod
     def load(cls, data_dir: Path) -> "Knowledge":
@@ -48,7 +52,7 @@ class Knowledge:
         return sum(len(text) for _, text in self.files) <= MAX_FULL_CONTEXT_CHARS
 
     def full_text(self) -> str:
-        return "\n\n".join(text for _, text in self.files)
+        return "\n\n".join([*(text for _, text in self.files), self._article_list()]).strip()
 
     def find_quote(self, quote: str) -> str | None:
         """Name of the file this quote comes from, ignoring case and punctuation.
@@ -76,6 +80,17 @@ class Knowledge:
         stem = Path(name).stem
         if name == "about.md":
             return Source("About", ABOUT_URL)
-        text = dict(self.files)[name]
-        heading = next((line.lstrip("# ").strip() for line in text.splitlines() if line.startswith("#")), stem)
-        return Source(heading, ARTICLE_URL.format(stem=stem))
+        if name == ARTICLE_LIST:
+            return Source("Articles", ARTICLES_URL)
+        return Source(self._title(name), ARTICLE_URL.format(stem=stem))
+
+    def _title(self, name: str) -> str:
+        lines = dict(self.files)[name].splitlines()
+        return next((line.lstrip("# ").strip() for line in lines if line.startswith("#")), Path(name).stem)
+
+    def _article_list(self) -> str:
+        """So that "how many articles are there?" has an answer in the facts."""
+        titles = [self._title(name) for name, _ in self.files if name.startswith("articles/")]
+        if not titles:
+            return ""
+        return "\n".join([f"# All articles\n\nThe site has {len(titles)} articles:\n", *(f"- {t}" for t in titles)])
