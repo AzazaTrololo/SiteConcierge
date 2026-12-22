@@ -2,7 +2,7 @@
 
 An AI assistant for your personal site that quotes its source before it answers.
 
-[Русская версия](README.ru.md) · [Live demo](https://chat.fingerlab.dev)
+[Live demo](https://chat.fingerlab.dev)
 
 <img src="docs/screenshot.png" alt="The chat widget answering a question, with a link to the source article" width="380">
 
