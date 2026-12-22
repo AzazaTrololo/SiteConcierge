@@ -74,6 +74,12 @@ def test_numbers_from_the_facts_or_the_question_are_fine():
     assert len(client.calls) == 1
 
 
+def test_a_change_of_language_is_pointed_out_next_to_the_question():
+    assistant, client = make_assistant(reply("Да, с Playwright.", "site", [QUOTE]))
+    assistant.answer("а с Playwright он работал?", [Turn("user", "Who is he?"), Turn("assistant", "An engineer.")])
+    assert client.calls[0][1][-1].text == "а с Playwright он работал?\n\n(Answer in Russian.)"
+
+
 def test_generation_failure_is_raised_to_the_caller():
     assistant, _ = make_assistant(GenerationError("down"))
     with pytest.raises(GenerationError):

@@ -4,7 +4,7 @@ import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
-from .generation import GeminiClient, Reply, build_prompt, generate_reply
+from .generation import LANGUAGE_NAMES, GeminiClient, Reply, build_prompt, generate_reply
 from .guard import looks_like_injection
 from .knowledge import Knowledge, Source
 from .messages import BUDGET, FALLBACK, REFUSAL, detect_language, is_in_language, small_talk_reply
@@ -117,11 +117,15 @@ class Assistant:
         else:
             facts = self._select_facts("\n".join(t.text for t in turns[-3:] if t.role == "user"))
         prompt = build_prompt(facts, language)
+        reminded = [*turns[:-1], Turn("user", f"{turns[-1].text}\n\n(Answer in {LANGUAGE_NAMES[language]}.)")]
+        # After a change of language the model tends to stay with the earlier one.
+        if any(not is_in_language(t.text, language) for t in turns[:-1]):
+            turns = reminded
         reply = generate_reply(self._client, prompt, turns)
         asked = " ".join(t.text for t in turns if t.role == "user")
         problem = find_problem(reply, self._knowledge, language, asked)
         if problem is None:
             return reply
         logger.info("Reply rejected (%s), asking again", problem)
-        reply = generate_reply(self._client, f"{prompt}\n\nYour previous draft was rejected: {problem}.", turns)
+        reply = generate_reply(self._client, f"{prompt}\n\nYour previous draft was rejected: {problem}.", reminded)
         return reply if find_problem(reply, self._knowledge, language, asked) is None else None
